@@ -200,7 +200,10 @@ window.H10 = (function () {
     }
     const url = window.H10_GAS_URL || GAS_EXEC_URL;
     const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    const henHuy = ctrl ? setTimeout(function () { ctrl.abort(); }, 25000) : null;
+    // Học sinh: 25 giây. Lệnh giáo viên (gv*) có thể gọi AI/Drive mất vài phút → chờ tới 6 phút (giới hạn chạy của Apps Script).
+    const laLenhGV = /^gv/.test(String(ten));
+    const choToiDa = laLenhGV ? 360000 : 25000;
+    const henHuy = ctrl ? setTimeout(function () { ctrl.abort(); }, choToiDa) : null;
     return fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -218,7 +221,9 @@ window.H10 = (function () {
     }).catch(function (err) {
       if (henHuy) clearTimeout(henHuy);
       if (err && err.name === 'AbortError') {
-        throw new Error('Kết nối quá hạn (25 giây). Vui lòng kiểm tra mạng và thử lại.');
+        throw new Error(laLenhGV
+          ? 'Máy chủ xử lý quá 6 phút nên đã dừng chờ. Có thể câu hỏi vẫn đã được lưu: mở Kho đề kiểm tra trước khi thử lại.'
+          : 'Kết nối quá hạn (25 giây). Vui lòng kiểm tra mạng và thử lại.');
       }
       throw err;
     });
